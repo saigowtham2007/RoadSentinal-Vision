@@ -1,0 +1,38 @@
+{
+  "no_parking_polygons": [
+    [
+      [40, 320],
+      [260, 320],
+      [260, 460],
+      [40, 460]
+    ]
+  ],
+  "lane_zones": [
+    {
+      "name": "northbound_lane",
+      "polygon": [
+        [280, 120],
+        [450, 120],
+        [450, 460],
+        [280, 460]
+      ],
+      "expected_vector": [0.0, -1.0]
+    },
+    {
+      "name": "southbound_lane",
+      "polygon": [
+        [460, 120],
+        [620, 120],
+        [620, 460],
+        [460, 460]
+      ],
+      "expected_vector": [0.0, 1.0]
+    }
+  ],
+  "thresholds": {
+    "parking_dwell_seconds": 15.0,
+    "wrong_side_cos_sim": -0.5,
+    "min_frames_for_alert": 5,
+    "conf_threshold": 0.4
+  }
+}

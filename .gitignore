@@ -1,0 +1,38 @@
+# Python environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local environment secrets
+.env
+.env.local
+
+# User uploads, runtime outputs, databases & challans (preserve .gitkeep)
+uploads/*
+!uploads/.gitkeep
+challans/*
+!challans/.gitkeep
+data/sample_videos/*
+!data/sample_videos/.gitkeep
+outputs/*
+!outputs/.gitkeep
+!outputs/evidence/
+outputs/evidence/*
+!outputs/evidence/.gitkeep
+
+# Media, SQLite journals, logs & temporary archives (keep yolo11n.pt)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.db
+*.db-shm
+*.db-wal
+*.zip
+*.log
+.DS_Store
+Thumbs.db

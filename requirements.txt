@@ -1,0 +1,16 @@
+ultralytics>=8.3.0
+opencv-python-headless>=4.9.0
+numpy<2.0.0
+lapx>=0.5.5
+scipy
+easyocr==1.7.2
+Pillow
+python-dotenv>=1.0.0
+streamlit>=1.54.0
+pyarrow>=12.0.0,<19.0.0
+pandas
+plotly
+fpdf2
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9

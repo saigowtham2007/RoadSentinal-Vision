@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoadSentinel Vision | Spatial Telemetry Workstation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="workstation-shell">
+    <!-- Left Telemetry & Control Rail -->
+    <aside class="control-rail" aria-label="Telemetry & Control Rail">
+      <div class="rail-brand">
+        <span class="rail-kicker">TELEMETRY RAIL // V4.0</span>
+        <h2>Control Matrix</h2>
+      </div>
+
+      <!-- 01. Feed Ingestion -->
+      <section class="rail-section">
+        <div class="section-label">01 // ROAD FEED INGESTION</div>
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload traffic video">
+          <input id="videoFileInput" type="file" accept=".mp4,.avi,.mov,.mkv" hidden />
+          <div class="drop-title">Drop .mp4 / .avi / .mov / .mkv</div>
+          <div class="drop-sub">or click to browse (max 200 MB · magic-byte verified)</div>
+        </div>
+        <div id="uploadStatus" class="status-note" aria-live="polite"></div>
+
+        <label class="field-label" for="sampleSelect">Active Sample Feed</label>
+        <select id="sampleSelect" class="input-control">
+          <option value="">No video uploaded yet</option>
+        </select>
+
+        <label class="toggle-row" for="roiToggle">
+          <span>AI ROI Overlay</span>
+          <span class="switch">
+            <input id="roiToggle" type="checkbox" />
+            <span class="slider-track"></span>
+          </span>
+        </label>
+      </section>
+
+      <!-- 02. Precision Calibration -->
+      <section class="rail-section">
+        <div class="section-label">02 // SENSITIVITY PARAMETERS</div>
+
+        <div class="slider-header">
+          <label class="field-label" for="confSlider">Confidence Threshold</label>
+          <span id="confBadge" class="mono-badge">0.40</span>
+        </div>
+        <input id="confSlider" class="range-input" type="range" min="0.10" max="0.95" step="0.05" value="0.40" />
+
+        <div class="slider-header">
+          <label class="field-label" for="dwellSlider">Parking Dwell Limit (s)</label>
+          <span id="dwellBadge" class="mono-badge">15.0s</span>
+        </div>
+        <input id="dwellSlider" class="range-input" type="range" min="1" max="60" step="1" value="15" />
+
+        <button id="launchBtn" class="btn-primary" type="button" disabled>
+          Launch Sentinel Analysis
+        </button>
+
+        <div id="telemetryBox" class="telemetry-panel">
+          <div class="progress-row">
+            <span class="telemetry-label">PIPELINE PROGRESS</span>
+            <span id="progressPct" class="mono-value">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="telemetry-metrics">
+            <div><span class="t-key">FPS</span><strong id="hudFps" class="mono-value">0.0</strong></div>
+            <div><span class="t-key">TRACKED</span><strong id="hudVehicles" class="mono-value">0</strong></div>
+            <div><span class="t-key">ALERTS</span><strong id="hudAlerts" class="mono-value">0</strong></div>
+          </div>
+          <div id="hudTicker" class="ticker-note">System idle — ready for road stream.</div>
+        </div>
+      </section>
+
+      <!-- 03. Shift Maintenance -->
+      <section class="rail-section">
+        <div class="section-label">03 // SHIFT ARCHIVE &amp; RESET</div>
+        <a id="shiftReportLink" class="btn-secondary" href="/api/shift-report" download>
+          Export Shift Report (CSV + ZIP)
+        </a>
+
+        <div class="reset-box">
+          <button id="resetTriggerBtn" class="btn-danger-outline" type="button">
+            Reset Shift Logs
+          </button>
+          <div id="resetConfirmBox" class="reset-confirm hidden">
+            <label class="confirm-check">
+              <input id="resetCheckbox" type="checkbox" />
+              <span>Confirm permanent deletion of DB &amp; snapshots</span>
+            </label>
+            <button id="resetConfirmBtn" class="btn-danger" type="button" disabled>
+              Confirm Reset
+            </button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Spatial Workspace -->
+    <main class="main-workspace">
+      <!-- Top Command Header -->
+      <header class="command-header glass-card reticle">
+        <div class="header-left">
+          <h1 class="wordmark">Road<span>Sentinel</span> Vision</h1>
+          <p class="subtitle">Multi-Violation Computer Vision &amp; Kerbside Flow Telemetry</p>
+        </div>
+        <div class="header-right">
+          <div id="enginePill" class="engine-pill">
+            <span class="breath-dot"></span>
+            <span id="enginePillText">YOLOv11n + ByteTrack • ENGINE READY</span>
+          </div>
+          <nav class="segmented-tabs" role="tablist" aria-label="Primary Views">
+            <button id="tabBtnVision" class="seg-tab active" type="button" role="tab" aria-selected="true">
+              01 // Spatial Vision &amp; Heatmap
+            </button>
+            <button id="tabBtnEvidence" class="seg-tab" type="button" role="tab" aria-selected="false">
+              02 // Evidence Vault &amp; E-Challan Studio
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <!-- Optional AI ROI Calibration Previewer -->
+      <section id="roiPreviewCard" class="glass-card reticle roi-card hidden">
+        <div class="card-head">
+          <div>
+            <span class="card-kicker">SPATIAL CALIBRATION</span>
+            <h3>AI ROI Zone Previewer</h3>
+          </div>
+          <span class="mono-badge" id="roiZoneMeta">No-Parking + Lane Vectors</span>
+        </div>
+        <div class="roi-grid">
+          <div class="viewport-frame">
+            <img id="roiPreviewImg" alt="AI ROI Zone Preview" />
+          </div>
+          <div id="roiLegendList" class="roi-legend"></div>
+        </div>
+      </section>
+
+      <!-- 5 Precision KPI Cards -->
+      <section class="kpi-grid" aria-label="Violation Telemetry KPIs">
+        <article class="kpi-card glass-card reticle">
+          <div class="kpi-accent accent-teal"></div>
+          <div class="kpi-label">Total Alerts</div>
+          <div id="kpiTotal" class="kpi-value">0</div>
+          <div id="kpiTotalSub" class="kpi-sub">Active shift telemetry</div>
+        </article>
+        <article class="kpi-card glass-card reticle">
+          <div class="kpi-accent accent-amber"></div>
+          <div class="kpi-label">Helmet Non-Compliance</div>
+          <div id="kpiHelmet" class="kpi-value">0</div>
+          <div id="kpiHelmetSub" class="kpi-sub">0% of total</div>
+        </article>
+        <article class="kpi-card glass-card reticle">
+          <div class="kpi-accent accent-coral"></div>
+          <div class="kpi-label">Triple Riding</div>
+          <div id="kpiTriple" class="kpi-value">0</div>
+          <div id="kpiTripleSub" class="kpi-sub">0% of total</div>
+        </article>
+        <article class="kpi-card glass-card reticle">
+          <div class="kpi-accent accent-rose"></div>
+          <div class="kpi-label">Wrong-Side Driving</div>
+          <div id="kpiWrongSide" class="kpi-value">0</div>
+          <div id="kpiWrongSideSub" class="kpi-sub">0% of total</div>
+        </article>
+        <article class="kpi-card glass-card reticle">
+          <div class="kpi-accent accent-indigo"></div>
+          <div class="kpi-label">Illegal Parking</div>
+          <div id="kpiParking" class="kpi-value">0</div>
+          <div id="kpiParkingSub" class="kpi-sub">0% of total</div>
+        </article>
+      </section>
+
+      <!-- VIEW 01: Spatial Vision & Heatmap -->
+      <section id="viewVision" class="view-panel">
+        <div class="viewport-grid">
+          <article class="glass-card reticle">
+            <div class="card-head">
+              <div>
+                <span class="card-kicker">STREAM TELEMETRY</span>
+                <h3>Annotated Detection Stream</h3>
+              </div>
+              <span class="mono-badge">ByteTrack IDs</span>
+            </div>
+            <div class="viewport-frame">
+              <video id="annotatedVideo" controls class="hidden"></video>
+              <div id="videoPlaceholder" class="empty-viewport">
+                No processed stream yet. Upload or select a road feed and click Launch Sentinel Analysis.
+              </div>
+            </div>
+          </article>
+
+          <article class="glass-card reticle">
+            <div class="card-head">
+              <div>
+                <span class="card-kicker">DWELL DENSITY (3.0x)</span>
+                <h3>Interactive Congestion Heatmap</h3>
+              </div>
+              <div class="heatmap-controls">
+                <label class="inline-ctrl">
+                  <span>Opacity</span>
+                  <input id="heatmapOpacity" type="range" min="0.0" max="1.0" step="0.05" value="0.45" />
+                  <span id="heatmapOpacityVal" class="mono-badge">0.45</span>
+                </label>
+                <select id="heatmapColormap" class="input-compact" aria-label="Heatmap Colormap">
+                  <option value="JET">JET</option>
+                  <option value="INFERNO">INFERNO</option>
+                  <option value="TURBO">TURBO</option>
+                </select>
+              </div>
+            </div>
+            <div class="viewport-frame">
+              <img id="heatmapImg" class="hidden" alt="Congestion Heatmap Overlay" />
+              <div id="heatmapPlaceholder" class="empty-viewport">
+                Congestion heatmap will appear once Sentinel analysis completes.
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Category Analytics Panel -->
+        <article class="glass-card reticle analytics-card">
+          <div class="card-head">
+            <div>
+              <span class="card-kicker">SPATIAL DISTRIBUTION</span>
+              <h3>Violation Distribution by Category</h3>
+            </div>
+            <span id="analyticsSummaryBadge" class="mono-badge">0 Logged Events</span>
+          </div>
+          <div id="categoryBars" class="category-bars"></div>
+        </article>
+      </section>
+
+      <!-- VIEW 02: Evidence Vault & E-Challan Studio -->
+      <section id="viewEvidence" class="view-panel hidden">
+        <article class="glass-card reticle filter-card">
+          <div class="filter-bar">
+            <div id="categoryPills" class="pill-group" role="group" aria-label="Violation Category Filter">
+              <button class="filter-pill active" data-cat="ALL" type="button">All Alerts</button>
+              <button class="filter-pill" data-cat="NO_HELMET" type="button">No Helmet</button>
+              <button class="filter-pill" data-cat="TRIPLE_RIDING" type="button">Triple Riding</button>
+              <button class="filter-pill" data-cat="WRONG_SIDE" type="button">Wrong-Side</button>
+              <button class="filter-pill" data-cat="ILLEGAL_PARKING" type="button">Illegal Parking</button>
+            </div>
+            <input
+              id="searchInput"
+              class="input-control search-box"
+              type="search"
+              placeholder="Search Plate Number, Track ID (#777), or Video Source..."
+            />
+          </div>
+        </article>
+
+        <!-- Violation Log Table -->
+        <article class="glass-card reticle table-card">
+          <div class="card-head">
+            <div>
+              <span class="card-kicker">SQLITE EVIDENCE VAULT</span>
+              <h3>Logged Traffic Violations</h3>
+            </div>
+            <span id="tableCountBadge" class="mono-badge">0 records</span>
+          </div>
+          <div class="table-wrap">
+            <table class="evidence-table">
+              <thead>
+                <tr>
+                  <th>Challan ID</th>
+                  <th>Timestamp</th>
+                  <th>Track</th>
+                  <th>Category</th>
+                  <th>Vehicle</th>
+                  <th>Plate Number</th>
+                  <th>OCR Conf</th>
+                  <th>Fine</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="violationsTbody"></tbody>
+            </table>
+            <div id="tableEmptyNote" class="empty-viewport">No matching violation records found.</div>
+          </div>
+        </article>
+
+        <!-- 3-Column Evidence Inspection Studio -->
+        <article id="inspectionStudio" class="glass-card reticle studio-card">
+          <div class="card-head">
+            <div>
+              <span class="card-kicker">E-CHALLAN INSPECTION STUDIO</span>
+              <h3 id="studioTitle">Select a violation above to inspect evidence</h3>
+            </div>
+            <span id="studioMetaBadge" class="mono-badge">Standby</span>
+          </div>
+
+          <div id="studioEmpty" class="empty-viewport">
+            Click Inspect on any row in the Violation Log Table to review vehicle context, compare raw vs. CLAHE plate crops, verify OCR, and download an official PDF E-Challan.
+          </div>
+
+          <div id="studioGrid" class="studio-grid hidden">
+            <div class="studio-col">
+              <div class="studio-col-title">1. Full Vehicle Context Snapshot</div>
+              <div class="studio-img-box">
+                <img id="studioVehImg" alt="Vehicle Context Snapshot" />
+              </div>
+              <div id="studioMetaText" class="studio-meta-note"></div>
+            </div>
+
+            <div class="studio-col">
+              <div class="studio-col-title">2. Raw vs. CLAHE-Enhanced Plate</div>
+              <div class="plate-pair">
+                <div class="plate-box">
+                  <span>Raw Plate Crop</span>
+                  <img id="studioRawPlateImg" alt="Raw License Plate Crop" />
+                </div>
+                <div class="plate-box">
+                  <span>CLAHE OCR Input</span>
+                  <img id="studioClahePlateImg" alt="CLAHE Enhanced License Plate" />
+                </div>
+              </div>
+              <div class="conf-meter-wrap">
+                <div class="progress-row">
+                  <span class="telemetry-label">ALPR CONFIDENCE</span>
+                  <span id="studioConfText" class="mono-value">0.0%</span>
+                </div>
+                <div class="progress-track">
+                  <div id="studioConfBar" class="progress-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="studio-col">
+              <div class="studio-col-title">3. Operator Verification &amp; E-Challan</div>
+              <label class="field-label" for="verifyPlateInput">Extracted License Plate</label>
+              <input id="verifyPlateInput" class="input-control mono-input" type="text" maxlength="20" />
+              <div class="studio-actions">
+                <button id="verifyPlateBtn" class="btn-secondary" type="button">
+                  Confirm / Update Plate
+                </button>
+                <a id="downloadPdfBtn" class="btn-primary btn-link" href="#" download>
+                  Download Official E-Challan PDF
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
