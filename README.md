@@ -85,7 +85,7 @@ RoadSentinel-Vision/
 ## Local Setup
 
 ```bash
-git clone https://github.com/<your-username>/RoadSentinal-Vision.git
+git clone https://github.com/saigowtham2007/RoadSentinal-Vision.git
 cd RoadSentinal-Vision
 
 python -m venv .venv
